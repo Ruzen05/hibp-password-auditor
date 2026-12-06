@@ -1,0 +1,94 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hibp-password-auditor"
+version = "0.1.0"
+description = "Privacy-first password strength analyzer, CSPRNG generator, and HaveIBeenPwned k-Anonymity breach auditor (CLI + FastAPI Web UI)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Ruzen05" },
+]
+keywords = [
+    "hibp",
+    "pwned-passwords",
+    "k-anonymity",
+    "password-auditor",
+    "password-strength",
+    "entropy",
+    "security",
+    "fastapi",
+    "typer",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Security :: Cryptography",
+]
+dependencies = [
+    "httpx>=0.27.0",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "typer>=0.15.0",
+    "rich>=13.9.0",
+    "python-dotenv>=1.0.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[project.scripts]
+pw-audit = "hibp_auditor.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hibp_auditor"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "N",
+    "UP",
+    "B",
+    "A",
+    "C4",
+    "SIM",
+    "PTH",
+    "RUF",
+]
+ignore = [
+    "B008", # Allow Typer/FastAPI default dependency/option calls in function signatures
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["hibp_auditor"]

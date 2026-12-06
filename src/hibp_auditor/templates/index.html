@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HIBP Password Auditor — Zero-Knowledge k-Anonymity</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #12192e;
+      --surface-alt: #18223d;
+      --border: #27355a;
+      --text: #e6ecf8;
+      --muted: #93a4c8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.16);
+      --danger: #f43f5e;
+      --warn: #f59e0b;
+      --fair: #eab308;
+      --good: #22c55e;
+      --great: #10b981;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.09), transparent 35%),
+        radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.08), transparent 35%),
+        var(--bg);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.6rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      background: var(--accent-glow);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.6rem 1.1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--surface-alt);
+      color: var(--text);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.35rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      align-items: stretch;
+    }
+
+    .input-wrap {
+      position: relative;
+      flex: 1 1 320px;
+      display: flex;
+    }
+
+    input[type="password"], input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: #0d1324;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.78rem 0.95rem;
+      font-size: 0.98rem;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .input-wrap input {
+      padding-right: 4.5rem;
+      font-family: var(--mono);
+    }
+
+    .toggle-vis {
+      position: absolute;
+      right: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--surface-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.78rem 1.35rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn-primary:hover { opacity: 0.94; }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.55rem 0.95rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      margin-top: 0.9rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    label.check {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      cursor: pointer;
+    }
+
+    .meter-track {
+      height: 10px;
+      width: 100%;
+      background: #0d1324;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin: 0.75rem 0;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .verdict-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.95rem 1.1rem;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border-left: 4px solid var(--accent);
+      margin-bottom: 1rem;
+    }
+    .verdict-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.75rem;
+    }
+
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+    }
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .stat-value {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+      font-family: var(--mono);
+    }
+
+    .hibp-box {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem;
+      border-radius: 10px;
+      background: #0f172d;
+      border: 1px solid var(--border);
+      margin-top: 1rem;
+    }
+    .code-chip {
+      font-family: var(--mono);
+      background: #090e1b;
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      color: var(--accent);
+      font-size: 0.88rem;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.5rem;
+    }
+    .tag {
+      font-size: 0.8rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+    }
+    .tag.ok {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #34d399;
+    }
+
+    ul.tips {
+      margin: 0.5rem 0 0;
+      padding-left: 1.25rem;
+      color: var(--muted);
+    }
+    ul.tips li { margin-bottom: 0.3rem; }
+
+    .gen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.9rem;
+    }
+    .gen-output {
+      display: flex;
+      gap: 0.65rem;
+      align-items: center;
+      background: #0b1020;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      margin-top: 1rem;
+      font-family: var(--mono);
+      font-size: 1.05rem;
+      word-break: break-all;
+      justify-content: space-between;
+    }
+
+    .hidden { display: none; }
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>HIBP Password Auditor</h1>
+        <p>Local entropy analysis &amp; HaveIBeenPwned k-Anonymity breach verification</p>
+      </div>
+      <span class="pill">Zero-Knowledge: Only 5 SHA-1 hex chars leave this host</span>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-audit" type="button">Audit Password</button>
+      <button class="tab-btn" id="tab-generate" type="button">CSPRNG Generator</button>
+    </div>
+
+    <section id="panel-audit">
+      <div class="card">
+        <form id="audit-form">
+          <div class="input-row">
+            <div class="input-wrap">
+              <input id="pw-input" type="password" placeholder="Enter password to audit in memory..." autocomplete="off" spellcheck="false" required />
+              <button class="toggle-vis" id="toggle-vis" type="button">Show</button>
+            </div>
+            <button class="btn-primary" id="audit-btn" type="submit">Audit Password</button>
+          </div>
+          <div class="options-row">
+            <label class="check">
+              <input type="checkbox" id="check-hibp" checked />
+              Check HaveIBeenPwned via k-Anonymity (5-char SHA-1 prefix + Add-Padding)
+            </label>
+          </div>
+        </form>
+      </div>
+
+      <div id="audit-results" class="card hidden">
+        <div class="verdict-banner" id="verdict-banner">
+          <div class="verdict-title" id="verdict-text">—</div>
+          <span class="code-chip" id="score-badge">Score —</span>
+        </div>
+
+        <div class="meter-track">
+          <div class="meter-fill" id="meter-fill"></div>
+        </div>
+
+        <div class="grid-3">
+          <div class="stat-box">
+            <div class="stat-label">Effective Entropy</div>
+            <div class="stat-value" id="stat-effective">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Pool / Shannon Entropy</div>
+            <div class="stat-value" id="stat-pool-shannon">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Length &amp; Charset</div>
+            <div class="stat-value" id="stat-len-charset">—</div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="stat-box">
+            <div class="stat-label">Online Throttled (100/hr)</div>
+            <div class="stat-value" id="crack-online">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Offline Slow (bcrypt 10k/s)</div>
+            <div class="stat-value" id="crack-bcrypt">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Offline Fast GPU (10B/s)</div>
+            <div class="stat-value" id="crack-gpu">—</div>
+          </div>
+        </div>
+
+        <div class="hibp-box" id="hibp-box">
+          <div>
+            <div class="stat-label">HaveIBeenPwned k-Anonymity Status</div>
+            <div id="hibp-status" style="font-weight: 700; margin-top: 0.2rem;">—</div>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+            <span>Prefix Sent: <span class="code-chip" id="hibp-prefix">—</span></span>
+            <span>Padding: <span class="code-chip" id="hibp-padding">—</span></span>
+          </div>
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <div class="stat-label">Detected Patterns &amp; Weaknesses</div>
+          <div class="tag-list" id="patterns-list"></div>
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <div class="stat-label">Remediation Suggestions</div>
+          <ul class="tips" id="tips-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-generate" class="hidden">
+      <div class="card">
+        <form id="gen-form">
+          <div class="gen-grid">
+            <div>
+              <label class="stat-label" for="gen-mode">Mode</label>
+              <select id="gen-mode">
+                <option value="password">Random Password (CSPRNG)</option>
+                <option value="passphrase">Diceware Passphrase</option>
+              </select>
+            </div>
+            <div id="opt-length-wrap">
+              <label class="stat-label" for="gen-length">Length (4–256)</label>
+              <input id="gen-length" type="number" min="4" max="256" value="20" />
+            </div>
+            <div id="opt-words-wrap" class="hidden">
+              <label class="stat-label" for="gen-words">Words (1–24)</label>
+              <input id="gen-words" type="number" min="1" max="24" value="6" />
+            </div>
+            <div id="opt-sep-wrap" class="hidden">
+              <label class="stat-label" for="gen-sep">Separator</label>
+              <input id="gen-sep" type="text" maxlength="4" value="-" />
+            </div>
+          </div>
+
+          <div class="options-row" id="pw-flags">
+            <label class="check"><input type="checkbox" id="gen-upper" checked /> Uppercase</label>
+            <label class="check"><input type="checkbox" id="gen-lower" checked /> Lowercase</label>
+            <label class="check"><input type="checkbox" id="gen-digits" checked /> Digits</label>
+            <label class="check"><input type="checkbox" id="gen-symbols" checked /> Symbols</label>
+            <label class="check"><input type="checkbox" id="gen-noambig" /> Exclude Ambiguous</label>
+          </div>
+
+          <div class="options-row hidden" id="phrase-flags">
+            <label class="check"><input type="checkbox" id="gen-cap" /> Capitalize Words</label>
+            <label class="check"><input type="checkbox" id="gen-num" /> Append 2-Digit Number</label>
+          </div>
+
+          <div class="options-row">
+            <label class="check"><input type="checkbox" id="gen-hibp" /> Verify against HIBP k-Anonymity</label>
+          </div>
+
+          <div style="margin-top: 1rem;">
+            <button class="btn-primary" id="gen-btn" type="submit">Generate Credential</button>
+          </div>
+        </form>
+
+        <div id="gen-result-wrap" class="hidden">
+          <div class="gen-output">
+            <span id="gen-secret">—</span>
+            <div style="display: flex; gap: 0.45rem; flex-shrink: 0;">
+              <button class="btn-secondary" id="copy-btn" type="button">Copy</button>
+              <button class="btn-secondary" id="send-to-audit" type="button">Audit</button>
+            </div>
+          </div>
+          <div class="options-row" id="gen-meta"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Passwords and full SHA-1 hashes are never logged, cached, or stored. Responses carry <code>Cache-Control: no-store</code>.
+    </footer>
+  </div>
+
+  <script>
+    const scoreColors = ["#f43f5e", "#fb7185", "#eab308", "#22c55e", "#10b981"];
+
+    const tabAudit = document.getElementById("tab-audit");
+    const tabGen = document.getElementById("tab-generate");
+    const panelAudit = document.getElementById("panel-audit");
+    const panelGen = document.getElementById("panel-generate");
+
+    tabAudit.addEventListener("click", () => {
+      tabAudit.classList.add("active");
+      tabGen.classList.remove("active");
+      panelAudit.classList.remove("hidden");
+      panelGen.classList.add("hidden");
+    });
+    tabGen.addEventListener("click", () => {
+      tabGen.classList.add("active");
+      tabAudit.classList.remove("active");
+      panelGen.classList.remove("hidden");
+      panelAudit.classList.add("hidden");
+    });
+
+    const pwInput = document.getElementById("pw-input");
+    const toggleVis = document.getElementById("toggle-vis");
+    toggleVis.addEventListener("click", () => {
+      const hidden = pwInput.type === "password";
+      pwInput.type = hidden ? "text" : "password";
+      toggleVis.textContent = hidden ? "Hide" : "Show";
+    });
+
+    const genMode = document.getElementById("gen-mode");
+    genMode.addEventListener("change", () => {
+      const isPhrase = genMode.value === "passphrase";
+      document.getElementById("opt-length-wrap").classList.toggle("hidden", isPhrase);
+      document.getElementById("pw-flags").classList.toggle("hidden", isPhrase);
+      document.getElementById("opt-words-wrap").classList.toggle("hidden", !isPhrase);
+      document.getElementById("opt-sep-wrap").classList.toggle("hidden", !isPhrase);
+      document.getElementById("phrase-flags").classList.toggle("hidden", !isPhrase);
+    });
+
+    function renderAudit(data) {
+      const s = data.strength;
+      const b = data.breach;
+      const color = (b && b.pwned) ? "#f43f5e" : scoreColors[s.score];
+
+      document.getElementById("audit-results").classList.remove("hidden");
+      document.getElementById("verdict-text").textContent = data.overall_verdict;
+      document.getElementById("verdict-banner").style.borderLeftColor = color;
+      document.getElementById("score-badge").textContent = `Score ${s.score}/4 (${s.label})`;
+
+      const fill = document.getElementById("meter-fill");
+      fill.style.width = `${Math.max(8, (s.score + 1) * 20)}%`;
+      fill.style.backgroundColor = color;
+
+      document.getElementById("stat-effective").textContent = `${s.effective_entropy_bits.toFixed(1)} bits`;
+      document.getElementById("stat-pool-shannon").textContent =
+        `${s.pool_entropy_bits.toFixed(1)} / ${s.shannon_entropy_bits.toFixed(1)}`;
+      document.getElementById("stat-len-charset").textContent = `${s.length} chars / ${s.charset_size} pool`;
+
+      document.getElementById("crack-online").textContent = s.crack_times.online_throttled;
+      document.getElementById("crack-bcrypt").textContent = s.crack_times.offline_slow_bcrypt;
+      document.getElementById("crack-gpu").textContent = s.crack_times.offline_fast_gpu;
+
+      const hibpStatus = document.getElementById("hibp-status");
+      const hibpPrefix = document.getElementById("hibp-prefix");
+      const hibpPadding = document.getElementById("hibp-padding");
+      if (data.hibp_checked && b) {
+        hibpPrefix.textContent = b.sha1_prefix;
+        hibpPadding.textContent = b.padded ? "Add-Padding: true" : "off";
+        if (b.pwned) {
+          hibpStatus.textContent = `COMPROMISED — Found ${b.count.toLocaleString()} times in breaches`;
+          hibpStatus.style.color = "#f43f5e";
+        } else {
+          hibpStatus.textContent = "CLEAN — 0 matches in HIBP database";
+          hibpStatus.style.color = "#10b981";
+        }
+      } else if (data.hibp_error) {
+        hibpStatus.textContent = `Unavailable (${data.hibp_error})`;
+        hibpStatus.style.color = "#f59e0b";
+        hibpPrefix.textContent = "—";
+        hibpPadding.textContent = "—";
+      } else {
+        hibpStatus.textContent = "Skipped (local analysis only)";
+        hibpStatus.style.color = "#93a4c8";
+        hibpPrefix.textContent = "—";
+        hibpPadding.textContent = "—";
+      }
+
+      const patternsEl = document.getElementById("patterns-list");
+      patternsEl.innerHTML = "";
+      if (s.patterns_detected.length === 0) {
+        const okTag = document.createElement("span");
+        okTag.className = "tag ok";
+        okTag.textContent = "No common weak patterns detected";
+        patternsEl.appendChild(okTag);
+      } else {
+        for (const p of s.patterns_detected) {
+          const el = document.createElement("span");
+          el.className = "tag";
+          el.textContent = p;
+          patternsEl.appendChild(el);
+        }
+      }
+
+      const tipsEl = document.getElementById("tips-list");
+      tipsEl.innerHTML = "";
+      if (s.suggestions.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "Strong credential — store securely in a dedicated password manager.";
+        tipsEl.appendChild(li);
+      } else {
+        for (const tip of s.suggestions) {
+          const li = document.createElement("li");
+          li.textContent = tip;
+          tipsEl.appendChild(li);
+        }
+      }
+    }
+
+    document.getElementById("audit-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("audit-btn");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/audit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            password: pwInput.value,
+            check_hibp: document.getElementById("check-hibp").checked,
+          }),
+        });
+        const data = await res.json();
+        renderAudit(data);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("gen-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("gen-btn");
+      btn.disabled = true;
+      try {
+        const payload = {
+          mode: genMode.value,
+          length: Number(document.getElementById("gen-length").value),
+          words: Number(document.getElementById("gen-words").value),
+          separator: document.getElementById("gen-sep").value || "-",
+          include_upper: document.getElementById("gen-upper").checked,
+          include_lower: document.getElementById("gen-lower").checked,
+          include_digits: document.getElementById("gen-digits").checked,
+          include_symbols: document.getElementById("gen-symbols").checked,
+          exclude_ambiguous: document.getElementById("gen-noambig").checked,
+          capitalize: document.getElementById("gen-cap").checked,
+          include_number: document.getElementById("gen-num").checked,
+          check_hibp: document.getElementById("gen-hibp").checked,
+        };
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.detail || "Generation failed");
+          return;
+        }
+        document.getElementById("gen-result-wrap").classList.remove("hidden");
+        document.getElementById("gen-secret").textContent = data.secret;
+        const meta = [
+          `Score: ${data.strength.score}/4 (${data.strength.label})`,
+          `Effective Entropy: ${data.strength.effective_entropy_bits.toFixed(1)} bits`,
+        ];
+        if (data.hibp_checked && data.breach) {
+          meta.push(
+            data.breach.pwned
+              ? `HIBP: PWNED (${data.breach.count})`
+              : `HIBP: CLEAN (prefix ${data.breach.sha1_prefix})`
+          );
+        }
+        document.getElementById("gen-meta").textContent = meta.join("  •  ");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("copy-btn").addEventListener("click", async () => {
+      const secret = document.getElementById("gen-secret").textContent;
+      await navigator.clipboard.writeText(secret);
+      const btn = document.getElementById("copy-btn");
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+    });
+
+    document.getElementById("send-to-audit").addEventListener("click", () => {
+      pwInput.value = document.getElementById("gen-secret").textContent;
+      tabAudit.click();
+      document.getElementById("audit-form").requestSubmit();
+    });
+  </script>
+</body>
+</html>
